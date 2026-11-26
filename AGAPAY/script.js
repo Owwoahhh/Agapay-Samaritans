@@ -185,6 +185,42 @@
     verified() {
       return state.donations.filter((donation) => donation.status === "verified");
     },
+    monthlyTotals(monthCount = 6) {
+      return Array.from({ length: monthCount }, (_, index) => {
+        const date = new Date();
+        date.setMonth(date.getMonth() - (monthCount - 1 - index), 1);
+        const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+        const cents = state.donations
+          .filter((item) => item.status === "verified" && item.date.startsWith(key))
+          .reduce((sum, item) => sum + item.amountCents, 0);
+        return {
+          key,
+          label: date.toLocaleString("en", { month: "short" }),
+          cents,
+        };
+      });
+    },
+    forecast() {
+      const months = calc.monthlyTotals(6);
+      const forecastCents =
+        months.length >= 3
+          ? Math.round(months.slice(-3).reduce((sum, month) => sum + month.cents, 0) / 3)
+          : 0;
+      const evaluationErrors = [];
+      for (let index = 3; index < months.length; index += 1) {
+        const priorThree = months.slice(index - 3, index);
+        const fittedForecast =
+          priorThree.reduce((sum, month) => sum + month.cents, 0) / priorThree.length;
+        evaluationErrors.push(Math.abs(months[index].cents - fittedForecast));
+      }
+      const maeCents = evaluationErrors.length
+        ? Math.round(
+            evaluationErrors.reduce((sum, error) => sum + error, 0) /
+              evaluationErrors.length
+          )
+        : 0;
+      return { forecastCents, maeCents, months };
+    },
     metrics() {
       const allVerified = calc.verified();
       const eligible = allVerified.filter((donation) => donation.eligible !== false);
@@ -298,6 +334,7 @@
   }
   function populateMetrics() {
     const metric = calc.metrics();
+    const forecast = calc.forecast();
     const values = {
       total: currency(metric.totalCents),
       "verified-count": metric.verifiedCount,
@@ -311,6 +348,8 @@
       "unissued-count": metric.unissuedCount,
       "donation-count": state.donations.length,
       "donor-count": state.donors.length,
+      "forecast-next-month": currency(forecast.forecastCents),
+      "forecast-mae": currency(forecast.maeCents),
     };
     $$("[data-metric]").forEach((element) => text(element, values[element.dataset.metric]));
     $$("[data-progress='compliance']").forEach((element) => {
@@ -650,15 +689,7 @@
     populateSelect($("#donation-donor"), state.donors, selected, "Choose donor");
   }
   function populateCharts() {
-    const monthly = Array.from({ length: 6 }, (_, index) => {
-      const date = new Date();
-      date.setMonth(date.getMonth() - (5 - index), 1);
-      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-      const cents = state.donations
-        .filter((item) => item.status === "verified" && item.date.startsWith(key))
-        .reduce((sum, item) => sum + item.amountCents, 0);
-      return { label: date.toLocaleString("en", { month: "short" }), cents };
-    });
+    const monthly = calc.monthlyTotals(6);
     const max = Math.max(1, ...monthly.map((month) => month.cents));
     $$("[data-chart]").forEach((chart) => {
       monthly.forEach((month, index) => {

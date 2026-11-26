@@ -1463,6 +1463,48 @@ th[aria-sort="descending"]::after {
   gap: 17px;
   align-content: start;
 }
+.forecast-card {
+  padding-bottom: 14px;
+}
+.forecast-badge {
+  border-radius: 999px;
+  background: #fff5e8;
+  color: #ad6d1b;
+  border: 1px solid #f1dfbf;
+  padding: 5px 8px;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.forecast-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid #f0f3f1;
+}
+.forecast-grid > div {
+  padding: 14px 18px 8px;
+}
+.forecast-grid > div + div {
+  border-left: 1px solid #f0f3f1;
+}
+.forecast-label {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+.forecast-value {
+  margin-top: 7px;
+  font-size: 20px;
+  font-weight: 760;
+  letter-spacing: -0.4px;
+  font-variant-numeric: tabular-nums;
+}
+.forecast-note {
+  margin: 4px 18px 0;
+  color: #89958e;
+  font-size: 10px;
+  line-height: 1.5;
+}
 .program-row {
   padding: 12px 18px;
   border-bottom: 1px solid #f0f3f1;
